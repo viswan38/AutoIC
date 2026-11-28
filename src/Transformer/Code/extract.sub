@@ -1,0 +1,32 @@
+#!/bin/bash -l
+#SBATCH --account=aarc
+#SBATCH --partition=ai
+#SBATCH --qos=normal
+#SBATCH --nodes=1
+#SBATCH --gpus-per-node=1
+#SBATCH --ntasks=14
+#SBATCH --time=04:00:00
+#SBATCH --job-name=vjepa_extract
+#SBATCH --output=vjepa_%j.out
+#SBATCH --mail-type=BEGIN,END,FAIL
+#SBATCH --mail-user=viswan38@purdue.edu
+
+# V-JEPA 2 feature extraction: the only step that needs a GPU.
+# Safe to resubmit: clips that are already done are skipped.
+# Expects these scripts in $HOME/AutoIC/src/Transformer/Code and the videos at $RCAC_SCRATCH/CoreSet.
+
+set -e
+module load conda          # check the exact name with: module avail conda
+conda activate autoic      # your environment's name
+
+export HF_HUB_OFFLINE=1    # use the weights downloaded on the login node; never try the internet
+
+cd $HOME/AutoIC/src/Transformer/Code
+nvidia-smi
+
+python extractVideoFeatures.py \
+    --dataset $RCAC_SCRATCH/CoreSet \
+    --data-dir $HOME/AutoIC/src/Transformer/Data \
+    --batch-size 32
+
+echo "Feature files written: $(find $HOME/AutoIC/src/Transformer/Data/video_features -name '*.npz' | wc -l)"
